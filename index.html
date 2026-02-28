@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AssetTrack — IT Asset Management</title>
+  <meta name="description" content="Simple IT asset management for inventory, audits and lifecycle tracking." />
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#">
+        <img src="assets/logo.svg" alt="AssetTrack logo" class="logo">AssetTrack
+      </a>
+      <nav class="nav">
+        <a href="#dashboard">Dashboard</a>
+        <button onclick="toggleAdmin()" class="btn-outline" style="background:transparent;border:1px solid #e2e8f0;padding:.5rem .8rem;border-radius:8px;cursor:pointer;color:inherit;font-family:inherit;font-size:inherit;text-decoration:none;margin-left:1rem">Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="dashboard" class="dashboard-section">
+      <div class="container">
+        <div class="dashboard-header">
+          <h1>Asset Inventory Dashboard</h1>
+          <p class="muted">Real-time overview of your IT assets</p>
+        </div>
+        
+        <!-- Stats Cards -->
+        <div class="stats-grid" id="statsContainer">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#e0f2fe">📦</div>
+            <div class="stat-content">
+              <div class="stat-label">Total Assets</div>
+              <div class="stat-value" id="statTotal">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#dcfce7">✓</div>
+            <div class="stat-content">
+              <div class="stat-label">Active</div>
+              <div class="stat-value" id="statActive">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#fef3c7">⚙</div>
+            <div class="stat-content">
+              <div class="stat-label">Maintenance</div>
+              <div class="stat-value" id="statMaint">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#fee2e2">↳</div>
+            <div class="stat-content">
+              <div class="stat-label">Retired</div>
+              <div class="stat-value" id="statRetired">0</div>
+            </div>
+          </div>
+        </div>
+        <!-- Report summary cards -->
+        <div class="stats-grid" id="reportContainer" style="margin-top:1.5rem;">
+          <!-- populated by script -->
+        </div>
+        <!-- Recent items list -->
+        <div id="recentList" style="margin-top:1rem;font-size:.9rem;color:#475569">
+          <!-- Recent assets will appear here -->
+        </div>
+        
+        <!-- Charts Section -->
+        <div style="margin-top:2.5rem;">
+          <h3 style="margin:0 0 1.5rem;color:#0b1220;font-size:1.2rem">Asset Analytics</h3>
+          <div class="charts-grid">
+            <div class="chart-container" style="background:#fff;border-radius:10px;padding:1.5rem;border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(0,0,0,.05)">
+              <h4 style="margin:0 0 1rem;color:#0b1220;font-size:1rem">By Type</h4>
+              <canvas id="typeChart" style="max-height:300px"></canvas>
+            </div>
+            <div class="chart-container" style="background:#fff;border-radius:10px;padding:1.5rem;border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(0,0,0,.05)">
+              <h4 style="margin:0 0 1rem;color:#0b1220;font-size:1rem">By Status</h4>
+              <canvas id="statusChart" style="max-height:300px"></canvas>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Filter Controls & Export -->
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem">
+          <div class="filter-bar" style="margin-bottom:0">
+            <button class="filter-btn active" onclick="filterAssets('all')" data-filter="all">All Assets</button>
+            <button class="filter-btn" onclick="filterAssets('active')" data-filter="active">Active</button>
+            <button class="filter-btn" onclick="filterAssets('maintenance')" data-filter="maintenance">Maintenance</button>
+            <button class="filter-btn" onclick="filterAssets('retired')" data-filter="retired">Retired</button>
+          </div>
+          <div style="display:flex;gap:.5rem">
+            <button class="btn-outline" onclick="exportAssets('json')" style="background:transparent;border:1px solid #e2e8f0;padding:.5rem .8rem;border-radius:8px;cursor:pointer;color:inherit;font-family:inherit;font-size:inherit;text-decoration:none">Export JSON</button>
+            <button class="btn-outline" onclick="exportAssets('csv')" style="background:transparent;border:1px solid #e2e8f0;padding:.5rem .8rem;border-radius:8px;cursor:pointer;color:inherit;font-family:inherit;font-size:inherit;text-decoration:none">Export CSV</button>
+          </div>
+        </div>
+        
+        <!-- Assets Display -->
+        <div id="dashboardPreview" class="assets-container">Loading assets…</div>
+      </div>
+    </section>
+
+    <section id="admin" class="admin" style="display:none">
+      <div class="container">
+        <button onclick="document.getElementById('admin').style.display='none'" style="float:right;background:none;border:none;font-size:1.2rem;cursor:pointer">×</button>
+        <h2>Admin — Sign in</h2>
+        <p class="muted">Provide credentials to manage assets.</p>
+
+        <form id="loginForm" style="max-width:420px;display:flex;flex-direction:column;gap:.5rem">
+          <label for="login_user">Username</label>
+          <input id="login_user" name="user" required>
+          <label for="login_pass">Password</label>
+          <input id="login_pass" name="pass" type="password" required>
+          <div style="margin-top:.5rem">
+            <button class="btn-primary" type="submit">Sign in</button>
+          </div>
+        </form>
+
+        <div id="adminArea" style="display:none;margin-top:1rem">
+          <h3>Manage assets</h3>
+          <form id="adminForm">
+            <label for="a_name">Name</label>
+            <input id="a_name" name="name" required>
+            <label for="a_type">Type</label>
+            <input id="a_type" name="type" required>
+            <label for="a_serial">Serial</label>
+            <input id="a_serial" name="serial">
+            <label for="a_location">Location</label>
+            <input id="a_location" name="location">
+            <label for="a_status">Status</label>
+            <select id="a_status" name="status">
+              <option value="active">active</option>
+              <option value="maintenance">maintenance</option>
+              <option value="retired">retired</option>
+            </select>
+            <div style="margin-top:.5rem">
+              <button class="btn-primary" type="submit">Add asset</button>
+            </div>
+          </form>
+          <div id="adminList" style="margin-top:1rem"></div>
+          <hr>
+          <h4>Users</h4>
+          <div id="userList" style="margin-top:1rem"></div>
+          <form id="userForm" style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem;max-width:420px">
+            <label for="u_name">Username</label>
+            <input id="u_name" name="user" required>
+            <label for="u_pass">Password</label>
+            <input id="u_pass" name="pass" type="password" required>
+            <label for="u_role">Role</label>
+            <select id="u_role" name="role">
+              <option value="readonly" selected>readonly</option>
+              <option value="admin">admin</option>
+            </select>
+            <button class="btn-primary" type="submit">Add user</button>
+          </form>
+          <div style="margin-top:.6rem">
+            <button id="logoutBtn" class="btn-outline">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <small>© AssetTrack — Built for IT teams</small>
+    </div>
+  </footer>
+
+  <!-- notification area -->
+  <div id="notif" class="notification"></div>
+  <script src="script.js"></script>
+</body>
+</html>
